@@ -1,46 +1,54 @@
-// Follow this setup guide to integrate the Deno language server with your editor:
-// https://deno.land/manual/getting_started/setup_your_environment
-// This enables autocomplete, go to definition, etc.
+// sign-to-speech: recognized sign glosses → a natural English sentence to show and speak.
+import { z } from 'npm:zod@^4'
+import { authenticate } from '../_shared/auth.ts'
+import { callClaude } from '../_shared/claude.ts'
+import { errorResponse, json, preflight } from '../_shared/http.ts'
+import { isRateLimited, logUtterance } from '../_shared/utterances.ts'
+import { fallbackSpeech, postProcess, SPEECH_JSON_SCHEMA, SpeechSchema, systemPrompt, userContent } from './speech.ts'
 
-// Setup type definitions for built-in Supabase Runtime APIs
-import "@supabase/functions-js/edge-runtime.d.ts";
-import { withSupabase } from "@supabase/server";
+const Gloss = z.string().trim().toUpperCase().regex(/^[A-Z0-9][A-Z0-9-]{0,39}$/, 'Glosses are capital letters, digits and hyphens.')
 
-console.log("Hello from Functions!");
+const Body = z.object({
+  tokens: z
+    .array(z.object({
+      gloss: Gloss,
+      confidence: z.number().min(0).max(1),
+      alternatives: z.array(Gloss).max(5).optional(),
+    }))
+    .min(1)
+    .max(40),
+  language: z.string().trim().min(1).max(20).default('ASL'),
+  conversation_id: z.uuid(),
+})
 
-// This endpoint uses 'publishable' | 'secret' access, apiKey is required.
-// Use publishable for Client-facing, key-validated endpoints
-// Use secret for Server-to-server, internal calls
-export default {
-  fetch: withSupabase({ auth: ["publishable", "secret"] }, async (req, ctx) => {
-    // Called by another service with a secret key
-    // ctx.supabaseAdmin bypasses RLS — use for privileged operations
-    /*
-    if (ctx.authMode === "secret") {
-      const { user_id } = await req.json();
-      const { data } = await ctx.supabaseAdmin.auth.admin.getUserById(user_id);
+Deno.serve(async (req) => {
+  if (req.method === 'OPTIONS') return preflight()
+  if (req.method !== 'POST') return errorResponse(405, 'Use POST.')
+  const started = Date.now()
 
-      return Response.json({
-        email: data?.user?.email,
-      });
-    }
-    */
+  const auth = await authenticate(req)
+  if (auth instanceof Response) return auth
+  const { supabase, userId } = auth
 
-    const { name } = await req.json();
+  const body = Body.safeParse(await req.json().catch(() => null))
+  if (!body.success) return errorResponse(400, z.prettifyError(body.error))
+  const { tokens, language, conversation_id } = body.data
 
-    return Response.json({
-      message: `Hello ${name}!`,
-    });
-  }),
-};
+  if (await isRateLimited(supabase, userId)) return errorResponse(429, 'Too many requests. Wait a moment.')
 
-/* To invoke locally:
+  const raw = await callClaude(systemPrompt(language), userContent(tokens), SPEECH_JSON_SCHEMA)
+  const parsed = raw === null ? null : SpeechSchema.safeParse(raw)
+  const usedFallback = !parsed?.success || !parsed.data.text.trim()
+  const speech = usedFallback ? fallbackSpeech(tokens) : postProcess(parsed!.data)
 
-  1. Run `supabase start` (see: https://supabase.com/docs/reference/cli/supabase-start)
-  2. Make an HTTP request:
-
-  curl -i --location --request POST 'http://127.0.0.1:54321/functions/v1/sign-to-speech' \
-    --header 'apiKey: sb_publishable_ACJWlzQHlZjBrEguHvfOxg_3BJgxAaH' \
-    --data '{"name":"Functions"}'
-
-*/
+  const latency_ms = Date.now() - started
+  await logUtterance(supabase, {
+    conversation_id,
+    direction: 'sign_to_speech',
+    input_text: tokens.map((t) => t.gloss).join(' '),
+    output_text: speech.text,
+    tokens,
+    latency_ms,
+  })
+  return json({ ...speech, fallback: usedFallback, latency_ms })
+})
