@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type ReactNode } from 'react'
 import { inputClass, labelClass, primaryButton, secondaryButton } from '../components/ui/styles'
 import type { Enums, TablesUpdate } from '../lib/database.types'
+import { speakText } from '../speak/tts'
 import { useVoices } from '../lib/useVoices'
 import { useProfile, type Profile } from '../profile/profileContext'
 
@@ -50,12 +51,7 @@ function SettingsForm({ profile }: { profile: Profile }) {
   }
 
   function testVoice() {
-    const utterance = new SpeechSynthesisUtterance('Hello, this is how I sound.')
-    const voice = voices.find((v) => v.voiceURI === draft.tts_voice)
-    if (voice) utterance.voice = voice
-    utterance.rate = draft.tts_rate
-    window.speechSynthesis.cancel()
-    window.speechSynthesis.speak(utterance)
+    speakText('Hello, this is how I sound.', draft.tts_voice, draft.tts_rate, voices)
   }
 
   return (
