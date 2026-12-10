@@ -11,7 +11,7 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "gen:types": "supabase gen types typescript --linked > src/lib/database.types.ts && (echo \"// Copy of src/lib/database.types.ts for the Edge Functions. Regenerate with: npm run gen:types\"; cat src/lib/database.types.ts) > supabase/functions/_shared/database.types.ts",
-    "functions:deploy": "supabase functions deploy speech-to-sign && supabase functions deploy sign-to-speech"
+    "functions:deploy": "supabase functions deploy speech-to-sign --no-verify-jwt && supabase functions deploy sign-to-speech --no-verify-jwt"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.3.0",
