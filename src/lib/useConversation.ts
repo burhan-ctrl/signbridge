@@ -9,16 +9,16 @@ export function useConversation(mode: Enums<'conversation_mode'>, roomCode?: str
     id.current ??= Promise.resolve(
       supabase
         .from('conversations')
-      .insert({ mode, room_code: roomCode ?? null, title: `${mode} · ${new Date().toLocaleString()}` })
-      .select('id')
-      .single()
-      .then(({ data, error }) => {
-        if (error || !data) {
-          id.current = null
-          throw new Error(error?.message ?? 'Could not start a conversation.')
-        }
-        return data.id
-      }),
+        .insert({ mode, room_code: roomCode ?? null, title: `${mode} · ${new Date().toLocaleString()}` })
+        .select('id')
+        .single()
+        .then(({ data, error }) => {
+          if (error || !data) {
+            id.current = null
+            throw new Error(error?.message ?? 'Could not start a conversation.')
+          }
+          return data.id
+        }),
     )
     return id.current
   }, [mode, roomCode])
