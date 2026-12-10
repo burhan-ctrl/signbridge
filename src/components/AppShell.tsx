@@ -1,5 +1,6 @@
 import { NavLink, Outlet } from 'react-router'
 import { isSupabaseConfigured } from '../lib/supabase'
+import { UserMenu } from './UserMenu'
 
 const NAV_ITEMS = [
   { to: '/live', label: 'Live' },
@@ -29,12 +30,17 @@ export function AppShell() {
       </a>
 
       <header className="border-b border-slate-800 bg-slate-950/95">
-        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:justify-between">
-          <NavLink to="/live" className="flex items-center gap-2 text-xl font-bold tracking-tight">
-            <img src="/favicon.svg" alt="" className="h-8 w-8" />
-            SignBridge
-          </NavLink>
-          <nav aria-label="Main" className="-mx-1 overflow-x-auto">
+        <div className="mx-auto flex max-w-6xl flex-col gap-3 px-4 py-3 md:flex-row md:items-center md:gap-6">
+          <div className="flex items-center justify-between gap-4">
+            <NavLink to="/live" className="flex items-center gap-2 text-xl font-bold tracking-tight">
+              <img src="/favicon.svg" alt="" className="h-8 w-8" />
+              SignBridge
+            </NavLink>
+            <div className="md:hidden">
+              <UserMenu />
+            </div>
+          </div>
+          <nav aria-label="Main" className="-mx-1 overflow-x-auto md:flex-1">
             <ul className="flex gap-1 px-1">
               {NAV_ITEMS.map((item) => (
                 <li key={item.to}>
@@ -45,6 +51,9 @@ export function AppShell() {
               ))}
             </ul>
           </nav>
+          <div className="hidden md:block">
+            <UserMenu />
+          </div>
         </div>
       </header>
 

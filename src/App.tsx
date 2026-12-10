@@ -1,4 +1,7 @@
+import type { ReactNode } from 'react'
 import { BrowserRouter, Navigate, Route, Routes } from 'react-router'
+import { AuthProvider } from './auth/AuthProvider'
+import { RequireAuth } from './auth/RequireAuth'
 import { AppShell } from './components/AppShell'
 import { ArPage } from './pages/ArPage'
 import { HistoryPage } from './pages/HistoryPage'
@@ -9,26 +12,33 @@ import { RoomPage } from './pages/RoomPage'
 import { SettingsPage } from './pages/SettingsPage'
 import { StudioPage } from './pages/StudioPage'
 import { WatchPage } from './pages/WatchPage'
+import { ProfileProvider } from './profile/ProfileProvider'
 
-// Route protection (signed-in users only, guests for /room/:code) is added in Phase 1.
+const auth = (page: ReactNode) => <RequireAuth>{page}</RequireAuth>
+
 export function App() {
   return (
-    <BrowserRouter>
-      <Routes>
-        <Route element={<AppShell />}>
-          <Route index element={<Navigate to="/live" replace />} />
-          <Route path="login" element={<LoginPage />} />
-          <Route path="live" element={<LivePage />} />
-          <Route path="room/new" element={<RoomPage />} />
-          <Route path="room/:code" element={<RoomPage />} />
-          <Route path="watch" element={<WatchPage />} />
-          <Route path="ar" element={<ArPage />} />
-          <Route path="studio" element={<StudioPage />} />
-          <Route path="history" element={<HistoryPage />} />
-          <Route path="settings" element={<SettingsPage />} />
-          <Route path="*" element={<NotFoundPage />} />
-        </Route>
-      </Routes>
-    </BrowserRouter>
+    <AuthProvider>
+      <ProfileProvider>
+        <BrowserRouter>
+          <Routes>
+            <Route element={<AppShell />}>
+              <Route index element={<Navigate to="/live" replace />} />
+              <Route path="login" element={<LoginPage />} />
+              <Route path="live" element={auth(<LivePage />)} />
+              <Route path="room/new" element={auth(<RoomPage />)} />
+              {/* Anyone with a room link can join; they are signed in as a guest if needed. */}
+              <Route path="room/:code" element={<RequireAuth autoGuest><RoomPage /></RequireAuth>} />
+              <Route path="watch" element={auth(<WatchPage />)} />
+              <Route path="ar" element={auth(<ArPage />)} />
+              <Route path="studio" element={auth(<StudioPage />)} />
+              <Route path="history" element={auth(<HistoryPage />)} />
+              <Route path="settings" element={auth(<SettingsPage />)} />
+              <Route path="*" element={<NotFoundPage />} />
+            </Route>
+          </Routes>
+        </BrowserRouter>
+      </ProfileProvider>
+    </AuthProvider>
   )
 }
