@@ -16,6 +16,29 @@ npm run dev                  # http://localhost:5173
 
 `npm run build` type-checks and builds; `npm run lint` runs oxlint.
 
+## Deploy
+
+**1. Create the Supabase project** (a nearby region, such as Mumbai or Singapore). Then in the dashboard:
+- Authentication → Sign In / Providers: Email **on**, "Confirm email" **off**, "Allow anonymous sign-ins" **on**.
+- Realtime → Settings: leave "Private channels only" **off** (rooms use public broadcast channels).
+- Edge Functions → Secrets: add `ANTHROPIC_API_KEY`.
+
+**2. Push the database and functions** from a computer with Node 22.22+ (`<project-ref>` is the ID in your project URL):
+
+```bash
+npm install
+npx supabase login
+npx supabase link --project-ref <project-ref>
+npx supabase db push
+npm run functions:deploy
+```
+
+**3. Deploy the website** on Vercel: import the GitHub repo (it detects Vite), add the environment variables `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY` from Project Settings → API, and deploy. `vercel.json` (or `public/_redirects` on Netlify) sends links like `/room/K7P2QX` to the app.
+
+**4. Point Supabase Auth at the site:** Authentication → URL Configuration: set the Site URL to the Vercel URL and add `https://<your-site>/**` to the redirect URLs.
+
+**5. Smoke test:** open the site, continue as a guest, and type "Hello, what is your name?" on Live. Then record signs in Sign Studio: the avatar and the recognizer only know recorded signs.
+
 ## What it does
 
 | Direction | Pipeline |
