@@ -1,0 +1,54 @@
+@import "tailwindcss";
+
+@theme {
+  --color-accent: #fcd34d;
+  --color-accent-2: #7dd3fc;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  @apply bg-slate-950 text-slate-50 antialiased;
+  font-size: 1.0625rem;
+}
+
+/* A strong, always-visible focus style for keyboard users. */
+:focus-visible {
+  outline: 3px solid var(--color-accent);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* High-contrast preference from Settings: pure black and white, brighter secondary text. */
+html[data-contrast='high'] body {
+  background: #000;
+  color: #fff;
+}
+html[data-contrast='high'] .text-slate-200,
+html[data-contrast='high'] .text-slate-300,
+html[data-contrast='high'] .text-slate-400 {
+  color: #fff;
+}
+html[data-contrast='high'] .border-slate-700,
+html[data-contrast='high'] .border-slate-800 {
+  border-color: #fff;
+}

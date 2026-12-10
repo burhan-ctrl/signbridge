@@ -7,3 +7,6 @@ supabase/.temp/
 supabase/.branches/
 .DS_Store
 *.log
+
+# Copied from node_modules at dev/build time
+public/mediapipe/
