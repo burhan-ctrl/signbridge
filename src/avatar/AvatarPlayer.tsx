@@ -78,12 +78,15 @@ export function AvatarPlayer({ library, speed = 1, mirror = false, ref }: Props)
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    const dpr = window.devicePixelRatio || 1
+    // Use the canvas's own window: in a Picture-in-Picture window it keeps animating
+    // while the main tab is in the background behind a video call.
+    const view = canvas.ownerDocument.defaultView ?? window
+    const dpr = view.devicePixelRatio || 1
     canvas.width = CANVAS_W * dpr
     canvas.height = CANVAS_H * dpr
 
     let raf = 0
-    let prev = performance.now()
+    let prev = view.performance.now()
     let announced: string | null = null
     let fastShown = false
 
@@ -134,10 +137,10 @@ export function AvatarPlayer({ library, speed = 1, mirror = false, ref }: Props)
       }
 
       drawAvatar(canvas, frame, { mirror: settings.current.mirror, nmm, timeMs: time, letter })
-      raf = requestAnimationFrame(loop)
+      raf = view.requestAnimationFrame(loop)
     }
-    raf = requestAnimationFrame(loop)
-    return () => cancelAnimationFrame(raf)
+    raf = view.requestAnimationFrame(loop)
+    return () => view.cancelAnimationFrame(raf)
   }, [])
 
   const nmmLabel = nowPlaying ? NMM_LABELS[nowPlaying.nmm] : null

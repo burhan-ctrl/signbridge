@@ -1,7 +1,6 @@
 import { useCallback, useRef, useState } from 'react'
 import { AvatarPlayer, type AvatarHandle } from '../avatar/AvatarPlayer'
 import { secondaryButton } from '../components/ui/styles'
-import { signToSpeech } from '../lib/functions'
 import { useConversation } from '../lib/useConversation'
 import { ListenPanel } from '../live/ListenPanel'
 import { useSpeechToSign } from '../live/useSpeechToSign'
@@ -10,10 +9,10 @@ import type { PlanToken } from '../sign/types'
 import { useSignLibrary } from '../sign/useSignLibrary'
 import { logSpoken } from '../speak/logSpoken'
 import { SignReader } from '../speak/SignReader'
-import type { TrayToken } from '../speak/SignTray'
 import { SpeakBox } from '../speak/SpeakBox'
 import { SpokenBar } from '../speak/SpokenBar'
 import type { Spoken } from '../speak/types'
+import { useSignToSpeech } from '../speak/useSignToSpeech'
 import { useTts } from '../speak/useTts'
 
 export function LivePage() {
@@ -24,16 +23,14 @@ export function LivePage() {
   const getConversation = useConversation('live')
 
   // They speak → captions and the avatar signs.
-  const onPlan = useCallback((tokens: PlanToken[]) => avatar.current?.enqueue(tokens), [])
-  const speech = useSpeechToSign(language, getConversation, onPlan)
+  const speech = useSpeechToSign(language, getConversation, {
+    onPlan: (tokens: PlanToken[]) => avatar.current?.enqueue(tokens),
+  })
 
   // You sign or type → spoken aloud.
   const tts = useTts()
   const [reading, setReading] = useState(false)
   const [spoken, setSpoken] = useState<Spoken | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [speakError, setSpeakError] = useState<string | null>(null)
-
   const say = useCallback(
     (next: Spoken) => {
       setSpoken(next)
@@ -41,29 +38,7 @@ export function LivePage() {
     },
     [tts],
   )
-
-  const speakSigns = useCallback(
-    async (tray: TrayToken[]) => {
-      setBusy(true)
-      setSpeakError(null)
-      try {
-        const tokens = tray.map(({ gloss, confidence, alternatives }) => ({ gloss, confidence, alternatives }))
-        const { data, error } = await signToSpeech(tokens, language, await getConversation())
-        if (!data) {
-          setSpeakError(error)
-          return false
-        }
-        say({ text: data.text, alternatives: data.alternatives, needsConfirmation: data.needs_confirmation, fallback: data.fallback, source: 'signs' })
-        return true
-      } catch (err) {
-        setSpeakError(err instanceof Error ? err.message : String(err))
-        return false
-      } finally {
-        setBusy(false)
-      }
-    },
-    [language, getConversation, say],
-  )
+  const signs = useSignToSpeech(language, getConversation, say)
 
   const sayText = useCallback(
     (text: string, source: 'typed' | 'phrase') => {
@@ -101,7 +76,7 @@ export function LivePage() {
             onChoose={(text) => spoken && say({ ...spoken, text, alternatives: [], needsConfirmation: false })}
           />
           {!tts.supported && <p className="text-amber-200">This browser can’t speak aloud. Show them the screen instead.</p>}
-          {speakError && <p role="alert" className="rounded-lg bg-red-950 px-3 py-2 text-red-100">{speakError}</p>}
+          {signs.error && <p role="alert" className="rounded-lg bg-red-950 px-3 py-2 text-red-100">{signs.error}</p>}
 
           <button
             type="button"
@@ -111,7 +86,7 @@ export function LivePage() {
           >
             {reading ? '✋ Reading my signs (hide)' : '✋ Read my signs'}
           </button>
-          {reading && <SignReader rows={library.rows} busy={busy} onSpeak={speakSigns} />}
+          {reading && <SignReader rows={library.rows} busy={signs.busy} onSpeak={signs.speakSigns} />}
 
           <SpeakBox onSay={sayText} />
         </section>

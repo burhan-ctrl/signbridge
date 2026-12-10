@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { inputClass, secondaryButton } from '../components/ui/styles'
 import { useSpeechCaptions } from '../speech/useSpeechCaptions'
 import { CaptionBar } from './CaptionBar'
@@ -8,11 +8,16 @@ type Props = {
   lines: CaptionLine[]
   error: string | null
   onPhrase: (text: string) => void
+  /** Called as the in-progress phrase changes (to share it live in a room). */
+  onInterim?: (text: string) => void
 }
 
 /** Microphone → captions, plus a typed fallback for browsers without speech recognition. */
-export function ListenPanel({ lines, error, onPhrase }: Props) {
+export function ListenPanel({ lines, error, onPhrase, onInterim }: Props) {
   const speech = useSpeechCaptions('en-US', onPhrase)
+  useEffect(() => {
+    onInterim?.(speech.interim)
+  }, [speech.interim, onInterim])
   const [typed, setTyped] = useState('')
 
   function submit(event: FormEvent) {
