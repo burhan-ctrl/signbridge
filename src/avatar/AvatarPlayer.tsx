@@ -23,6 +23,7 @@ type Props = {
 const BLEND_MS = 120 // cross-fade between signs
 const REST_MS = 300 // return to rest when the queue is empty
 const CATCH_UP_QUEUE = 8 // play faster when this many clips are waiting
+const MAX_STEP_MS = 100
 const CANVAS_W = 360
 const CANVAS_H = 420
 
@@ -89,7 +90,8 @@ export function AvatarPlayer({ library, speed = 1, mirror = false, ref }: Props)
     const loop = (time: number) => {
       const p = player.current
       const fast = p.queue.length > CATCH_UP_QUEUE
-      const dt = (time - prev) * settings.current.speed * (fast ? 1.25 : 1)
+      // Cap each step so a paused tab (or a slow frame) doesn't skip queued signs.
+      const dt = Math.min(time - prev, MAX_STEP_MS) * settings.current.speed * (fast ? 1.25 : 1)
       prev = time
       if (fast !== fastShown) {
         fastShown = fast
