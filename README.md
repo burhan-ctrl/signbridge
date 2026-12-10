@@ -4,6 +4,18 @@ SignBridge is a two-way bridge between spoken language and sign language for Dea
 
 > Status: a hackathon prototype built on Supabase (Auth, Postgres with RLS, two Edge Functions, Realtime) and Claude. It is experimental and is not a replacement for a qualified interpreter.
 
+## Run locally
+
+Requires Node 22.22 or later.
+
+```bash
+npm install
+cp .env.example .env.local   # then add your Supabase project URL and anon key
+npm run dev                  # http://localhost:5173
+```
+
+`npm run build` type-checks and builds; `npm run lint` runs oxlint.
+
 ## What it does
 
 | Direction | Pipeline |
